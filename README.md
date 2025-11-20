@@ -42,8 +42,15 @@ curl -X PATCH http://localhost:8000/incidents/1/status \
 ```
 
 ## Диаграмма и скриншоты
-- Схема взаимодействия (API ↔ DB): `docs/images/image-4.png`
-- Swagger UI примеры: `docs/images/image.png`, `docs/images/image-1.png`, `docs/images/image-2.png`, `docs/images/image-3.png`, `docs/images/image-5.png`
+Схема взаимодействия (API ↔ DB):  
+![Схема сервисов](docs/images/image-4.png)
+
+Swagger UI (примеры):  
+![Swagger 1](docs/images/image.png)  
+![Swagger 2](docs/images/image-1.png)  
+![Swagger 3](docs/images/image-2.png)  
+![Swagger 4](docs/images/image-3.png)  
+![Swagger 5](docs/images/image-5.png)
 
 ## Инструменты
 - Тесты: `make test` (coverage.xml).
