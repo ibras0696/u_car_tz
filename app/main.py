@@ -21,6 +21,8 @@ def startup_event() -> None:
     """
     Создает таблицы при старте только в локальной среде.
     В проде должна использоваться миграция Alembic.
+
+    :return: None
     """
 
     if settings.app_env.lower() in {"local", "dev"}:

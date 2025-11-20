@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 
 def test_create_incident(client: TestClient) -> None:
+    """Создание инцидента должно вернуть 201 и статус new."""
 
     response = client.post(
         "/incidents",
@@ -20,6 +21,7 @@ def test_create_incident(client: TestClient) -> None:
 
 
 def test_incident_filtering(client: TestClient) -> None:
+    """Фильтр по статусу возвращает только нужные записи."""
 
     first = client.post(
         "/incidents",
@@ -43,12 +45,16 @@ def test_incident_filtering(client: TestClient) -> None:
 
 
 def test_update_not_found(client: TestClient) -> None:
+    """Обновление несуществующего инцидента должно дать 404."""
+
     response = client.patch("/incidents/999/status", json={"status": "resolved"})
     assert response.status_code == 404
     assert response.json()["detail"] == "Incident not found."
 
 
 def test_idempotent_create(client: TestClient) -> None:
+    """Повторный POST с тем же ключом возвращает 200 и тот же id."""
+
     headers = {"Idempotency-Key": "create-123"}
     first = client.post(
         "/incidents",
@@ -66,6 +72,8 @@ def test_idempotent_create(client: TestClient) -> None:
 
 
 def test_idempotency_conflict(client: TestClient) -> None:
+    """Повтор с другим телом и тем же ключом должен давать 409."""
+
     headers = {"Idempotency-Key": "conflict-321"}
     client.post(
         "/incidents",
@@ -82,6 +90,8 @@ def test_idempotency_conflict(client: TestClient) -> None:
 
 
 def test_idempotent_update(client: TestClient) -> None:
+    """Повторный PATCH с тем же ключом возвращает 200 и тот же статус."""
+
     created = client.post(
         "/incidents",
         json={"description": "Needs triage", "source": "monitoring"},
@@ -105,11 +115,15 @@ def test_idempotent_update(client: TestClient) -> None:
 
 
 def test_invalid_status_filter_returns_422(client: TestClient) -> None:
+    """Неверный статус в query-параметре должен валидироваться в 422."""
+
     response = client.get("/incidents", params={"status": "invalid"})
     assert response.status_code == 422
 
 
 def test_update_validation_error(client: TestClient) -> None:
+    """Неверный статус в теле PATCH возвращает 422."""
+
     created = client.post(
         "/incidents",
         json={"description": "Needs validation", "source": "monitoring"},

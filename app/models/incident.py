@@ -33,18 +33,11 @@ class Incident(Base):
     """
     Инцидент, который хранится в реляционной базе.
 
-    Атрибуты
-    --------
-    id : int
-        Первичный ключ.
-    description : str
-        Человекочитаемое описание проблемы.
-    status : IncidentStatus
-        Текущий статус инцидента.
-    source : IncidentSource
-        Откуда пришла заявка.
-    created_at : datetime
-        Время создания записи.
+    :param id: Первичный ключ.
+    :param description: Человекочитаемое описание проблемы.
+    :param status: Текущий статус инцидента.
+    :param source: Откуда пришла заявка.
+    :param created_at: Время создания записи.
     """
 
     __tablename__ = "incidents"

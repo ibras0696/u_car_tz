@@ -13,12 +13,8 @@ class Settings(BaseSettings):
     """
     Хранилище настроек сервиса.
 
-    Параметры
-    ---------
-    database_url : str
-        Строка подключения к базе в формате SQLAlchemy.
-    app_name : str
-        Человекочитаемое имя для OpenAPI и логов.
+    :param database_url: Строка подключения к базе в формате SQLAlchemy.
+    :param app_name: Человекочитаемое имя для OpenAPI и логов.
     """
 
     database_url: str = Field(default="postgresql://postgres:postgres@db:5432/incidents")
