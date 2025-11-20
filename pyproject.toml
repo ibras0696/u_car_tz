@@ -1,0 +1,41 @@
+[project]
+name = "u-car-incidents"
+version = "0.1.0"
+description = "Небольшой сервис управления инцидентами (FastAPI + Postgres)."
+requires-python = ">=3.11"
+readme = "README.md"
+dependencies = [
+    "fastapi>=0.104.1",
+    "uvicorn>=0.23.2",
+    "SQLAlchemy>=2.0.23",
+    "psycopg2-binary>=2.9.9",
+    "pydantic>=2.4.2",
+    "pydantic-settings>=2.2.1",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.3",
+    "pytest-cov>=4.1.0",
+    "httpx>=0.25.1",
+    "ruff>=0.1.5",
+    "black>=23.11.0",
+]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "C4", "UP", "SIM", "PL", "RUF"]
+ignore = ["E203", "E501", "B008", "PLR2004", "RUF001", "RUF002"]
+
+[tool.pytest.ini_options]
+addopts = "--maxfail=1 --disable-warnings --cov=app --cov-report=term-missing:skip-covered --cov-report=xml"
+testpaths = ["tests"]
