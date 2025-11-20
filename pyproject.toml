@@ -24,6 +24,10 @@ dev = [
     "black>=23.11.0",
 ]
 
+[tool.setuptools.packages.find]
+include = ["app*"]
+exclude = ["migrations*"]
+
 [tool.black]
 line-length = 100
 target-version = ["py311"]
