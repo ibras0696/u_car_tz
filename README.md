@@ -1,22 +1,29 @@
 # Сервис инцидентов
 
-Небольшой сервис на FastAPI для фиксации и управления инцидентами с идемпотентными запросами.
+Небольшое FastAPI-приложение для фиксации и управления инцидентами с идемпотентными запросами. Данные хранятся в Postgres, миграции — Alembic.
+
+## Стек
+- Python 3.11, FastAPI, SQLAlchemy.
+- Postgres 15 (по умолчанию) / SQLite для локального теста.
+- Alembic для миграций.
+- Pytest + coverage, Ruff, Black.
+- Docker / Docker Compose, Makefile.
 
 ## Быстрый старт (локально)
-1. Установить зависимости и виртуальное окружение: `make install` (или `pip install -r requirements-dev.txt` в любимом venv)
-2. Применить миграции (локально): `make migrate` (использует `DATABASE_URL`, по умолчанию Postgres из docker-compose)
-3. Запустить API: `make run`
-4. Открыть документацию: `http://localhost:8000/docs`
+1. Установить зависимости: `make install` (или `pip install -r requirements-dev.txt`).
+2. Применить миграции: `make migrate` (использует `DATABASE_URL`, по умолчанию Postgres из compose).
+3. Запустить API: `make run`.
+4. Открыть Swagger: `http://localhost:8000/docs`.
 
 ## Быстрый старт (Docker)
-1. Скопировать переменные: `cp .env.example .env`
-2. Поднять сервисы: `make up` (поднимет API и Postgres). Логи: `make logs`. Перезапуск с пересборкой: `make restart`.
-3. Остановить: `make down` или `make downv` (с удалением томов)
+1. Скопировать env: `cp .env.example .env`.
+2. Поднять сервисы: `make up` (API + Postgres). Логи: `make logs`. Перезапуск: `make restart`.
+3. Остановить: `make down` или `make downv` (с удалением томов).
 
 ## Эндпоинты
-- `POST /incidents` — создать инцидент. Заголовок `Idempotency-Key: <uuid>` делает запрос безопасным для повторов.
-- `GET /incidents?status=in_progress` — список инцидентов с фильтром по статусу.
-- `PATCH /incidents/{id}/status` — обновить статус (enum: `new`, `in_progress`, `resolved`, `closed`). Также поддерживает `Idempotency-Key`.
+- `POST /incidents` — создать инцидент. Заголовок `Idempotency-Key: <uuid>` позволяет безопасно повторять запрос.
+- `GET /incidents?status=in_progress` — список инцидентов, фильтр по статусу.
+- `PATCH /incidents/{id}/status` — обновить статус (`new`, `in_progress`, `resolved`, `closed`), поддерживает `Idempotency-Key`.
 
 Пример создания:
 ```bash
@@ -34,13 +41,16 @@ curl -X PATCH http://localhost:8000/incidents/1/status \
   -d '{"status": "resolved"}'
 ```
 
+## Диаграмма и скриншоты
+- Схема взаимодействия (API ↔ DB): `docs/images/image-4.png`
+- Swagger UI примеры: `docs/images/image.png`, `docs/images/image-1.png`, `docs/images/image-2.png`, `docs/images/image-3.png`, `docs/images/image-5.png`
+
 ## Инструменты
-- Тесты и покрытие: `make test` (генерирует coverage.xml, сейчас >80%).
-- Миграции: `make migrate` локально; в Docker миграции применяются автоматически через entrypoint.
-- Линт: `make lint`
-- Форматирование: `make fmt`
+- Тесты: `make test` (coverage.xml).
+- Миграции: `make migrate` локально; в Docker миграции запускаются автоматически (`docker-entrypoint.sh`).
+- Линт/форматирование: `make lint`, `make fmt`.
 
 ## Примечания
-- Ключи идемпотентности хранятся в БД вместе с хешем запроса, чтобы выявлять конфликтные повторы.
-- В контейнере миграции Alembic запускаются автоматически перед стартом серверa (`docker-entrypoint.sh`).
-- По умолчанию используется Postgres (`docker-compose.yml`). Для быстрых локальных проверок можно выставить `DATABASE_URL=sqlite:///./incidents.db` перед `make run`.
+- Идемпотентные ключи хранятся в таблице `idempotency_keys` с хешем тела запроса и TTL очисткой.
+- APP_ENV управляет автосозданием таблиц (в проде только миграции).
+- Для быстрого локального запуска можно указать `DATABASE_URL=sqlite:///./incidents.db` перед `make run`.
