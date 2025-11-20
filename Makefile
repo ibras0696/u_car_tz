@@ -1,7 +1,8 @@
 PYTHON := python3
 VENV := .venv
+BASE_URL ?= http://localhost:8000
 
-.PHONY: install fmt lint test migrate run build up down downv restart logs clean
+.PHONY: install fmt lint test migrate run build up down downv restart logs curl-demo clean
 
 install:
 	@echo ">> Создаю виртуальное окружение и ставлю зависимости"
@@ -54,6 +55,18 @@ restart:
 logs:
 	@echo ">> Логи Docker Compose"
 	docker-compose logs -f
+
+curl-demo:
+	@echo ">> Демонстрация API через curl"
+	curl -s -X POST $(BASE_URL)/incidents \
+	  -H "Content-Type: application/json" \
+	  -H "Idempotency-Key: demo-create" \
+	  -d '{"description": "Demo incident", "source": "operator"}' | jq .
+	curl -s $(BASE_URL)/incidents | jq .
+	curl -s -X PATCH $(BASE_URL)/incidents/1/status \
+	  -H "Content-Type: application/json" \
+	  -H "Idempotency-Key: demo-update" \
+	  -d '{"status": "resolved"}' | jq .
 
 clean:
 	@echo ">> Чищу окружение и временные файлы"

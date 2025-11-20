@@ -5,6 +5,7 @@
 import sys
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -51,8 +52,14 @@ def _setup_test_client(tmp_path) -> TestClient:
     return TestClient(app)
 
 
-def test_create_incident(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+@pytest.fixture
+def client(tmp_path) -> TestClient:
+    """Фикстура тестового клиента с изолированной БД."""
+
+    return _setup_test_client(tmp_path)
+
+
+def test_create_incident(client: TestClient) -> None:
 
     response = client.post(
         "/incidents",
@@ -66,8 +73,7 @@ def test_create_incident(tmp_path) -> None:
     assert "id" in body
 
 
-def test_incident_filtering(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+def test_incident_filtering(client: TestClient) -> None:
 
     first = client.post(
         "/incidents",
@@ -90,15 +96,13 @@ def test_incident_filtering(tmp_path) -> None:
     assert second["id"] in {incident["id"] for incident in all_incidents}
 
 
-def test_update_not_found(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+def test_update_not_found(client: TestClient) -> None:
     response = client.patch("/incidents/999/status", json={"status": "resolved"})
     assert response.status_code == 404
     assert response.json()["detail"] == "Incident not found."
 
 
-def test_idempotent_create(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+def test_idempotent_create(client: TestClient) -> None:
     headers = {"Idempotency-Key": "create-123"}
     first = client.post(
         "/incidents",
@@ -115,8 +119,7 @@ def test_idempotent_create(tmp_path) -> None:
     assert second.status_code == 200
 
 
-def test_idempotency_conflict(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+def test_idempotency_conflict(client: TestClient) -> None:
     headers = {"Idempotency-Key": "conflict-321"}
     client.post(
         "/incidents",
@@ -132,8 +135,7 @@ def test_idempotency_conflict(tmp_path) -> None:
     assert "Idempotency key was reused" in response.json()["detail"]
 
 
-def test_idempotent_update(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+def test_idempotent_update(client: TestClient) -> None:
     created = client.post(
         "/incidents",
         json={"description": "Needs triage", "source": "monitoring"},
@@ -156,14 +158,12 @@ def test_idempotent_update(tmp_path) -> None:
     assert second.status_code == 200
 
 
-def test_invalid_status_filter_returns_422(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+def test_invalid_status_filter_returns_422(client: TestClient) -> None:
     response = client.get("/incidents", params={"status": "invalid"})
     assert response.status_code == 422
 
 
-def test_update_validation_error(tmp_path) -> None:
-    client = _setup_test_client(tmp_path)
+def test_update_validation_error(client: TestClient) -> None:
     created = client.post(
         "/incidents",
         json={"description": "Needs validation", "source": "monitoring"},
