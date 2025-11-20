@@ -1,0 +1,20 @@
+# Исключаем лишние файлы из контекста сборки
+.venv
+__pycache__
+.pytest_cache
+.git
+.gitignore
+.dockerignore
+*.pyc
+*.pyo
+*.db
+*.sqlite
+dist
+build
+.DS_Store
+.idea
+.vscode
+coverage.xml
+.coverage
+.env
+

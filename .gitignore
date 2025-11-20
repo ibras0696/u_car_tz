@@ -1,0 +1,32 @@
+# Виртуальные окружения и зависимости
+.venv/
+env/
+venv/
+
+# Кэш Python
+__pycache__/
+*.py[cod]
+
+# Артефакты тестов и покрытия
+.pytest_cache/
+.coverage
+coverage.xml
+
+# IDE и система
+.DS_Store
+.idea/
+.vscode/
+
+# Базы и временные файлы
+*.db
+*.sqlite
+
+# Переменные окружения и сборки
+.env
+*.log
+dist/
+build/
+
+# Docker
+pgdata/
+
