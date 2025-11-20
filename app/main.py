@@ -19,11 +19,12 @@ app = FastAPI(
 @app.on_event("startup")
 def startup_event() -> None:
     """
-    Создает таблицы при старте приложения.
-    Так проще поднимать сервис локально без отдельной миграции.
+    Создает таблицы при старте только в локальной среде.
+    В проде должна использоваться миграция Alembic.
     """
 
-    Base.metadata.create_all(bind=engine)
+    if settings.app_env.lower() in {"local", "dev"}:
+        Base.metadata.create_all(bind=engine)
 
 
 app.include_router(incidents_router)

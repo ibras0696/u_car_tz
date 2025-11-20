@@ -3,7 +3,7 @@
 Храним хеш запроса, чтобы обнаруживать несовпадающие повторы.
 """
 
-from sqlalchemy import Column, DateTime, Integer, String, UniqueConstraint, func
+from sqlalchemy import Column, DateTime, Index, Integer, String, UniqueConstraint, func
 
 from app.db.session import Base
 
@@ -31,7 +31,11 @@ class IdempotencyKey(Base):
     """
 
     __tablename__ = "idempotency_keys"
-    __table_args__ = (UniqueConstraint("key", name="uq_idempotency_key"),)
+    __table_args__ = (
+        UniqueConstraint("key", name="uq_idempotency_key"),
+        Index("ix_idempotency_key_key", "key", unique=True),
+        Index("ix_idempotency_key_created_at", "created_at"),
+    )
 
     id = Column(Integer, primary_key=True)
     key = Column(String(length=100), nullable=False)

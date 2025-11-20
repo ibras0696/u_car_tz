@@ -51,6 +51,6 @@ class Incident(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     description = Column(String(length=500), nullable=False)
-    status = Column(PgEnum(IncidentStatus), nullable=False, default=IncidentStatus.NEW)
+    status = Column(PgEnum(IncidentStatus), nullable=False, default=IncidentStatus.NEW, index=True)
     source = Column(PgEnum(IncidentSource), nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

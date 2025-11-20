@@ -1,7 +1,7 @@
 PYTHON := python3
 VENV := .venv
 
-.PHONY: install fmt lint test run docker-build docker-up docker-down restart clean
+.PHONY: install fmt lint test migrate run build up down downv restart logs clean
 
 install:
 	@echo ">> Создаю виртуальное окружение и ставлю зависимости"
@@ -21,6 +21,10 @@ lint:
 test:
 	@echo ">> Запуск тестов с покрытием"
 	PYTHONPATH=. $(VENV)/bin/pytest
+
+migrate:
+	@echo ">> Применяю миграции Alembic"
+	APP_ENV=local PYTHONPATH=. $(VENV)/bin/alembic upgrade head
 
 run:
 	@echo ">> Локальный запуск uvicorn с hot-reload"
@@ -46,6 +50,10 @@ restart:
 	@echo ">> Перезапускаю Docker Compose (down -> up)"
 	docker-compose down -v
 	docker-compose up -d --build
+
+logs:
+	@echo ">> Логи Docker Compose"
+	docker-compose logs -f
 
 clean:
 	@echo ">> Чищу окружение и временные файлы"

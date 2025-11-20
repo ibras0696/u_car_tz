@@ -23,6 +23,7 @@ class Settings(BaseSettings):
 
     database_url: str = Field(default="postgresql://postgres:postgres@db:5432/incidents")
     app_name: str = Field(default="Incident Service")
+    app_env: str = Field(default="local", description="Среда: local|dev|prod")
 
     class Config:
         """Настройка Pydantic: читаем переменные окружения без учета регистра."""
