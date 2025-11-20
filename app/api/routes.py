@@ -98,6 +98,7 @@ def list_incidents_endpoint(
 def update_incident_status_endpoint(
     incident_id: int,
     payload: IncidentStatusUpdate,
+    response: Response,
     db: Session = Depends(get_db),
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
 ) -> IncidentResponse:
@@ -121,10 +122,11 @@ def update_incident_status_endpoint(
         Обновленный инцидент.
     """
 
-    incident = update_incident_status(
+    incident, status_code = update_incident_status(
         db,
         incident_id=incident_id,
         new_status=payload.status,
         idempotency_key=idempotency_key,
     )
+    response.status_code = status_code
     return incident

@@ -7,12 +7,16 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.models import IdempotencyKey, Incident, IncidentStatus
+from app.models import IdempotencyKey, Incident, IncidentSource, IncidentStatus
+
+# Сколько времени храним идемпотентные ключи (часы).
+IDEMPOTENCY_TTL_HOURS = 24 * 7
 
 
 def _hash_payload(payload: dict) -> str:
@@ -93,6 +97,18 @@ def _store_idempotency_key(  # noqa: PLR0913
     db.commit()
 
 
+def _cleanup_expired_keys(db: Session) -> None:
+    """
+    Удаляет устаревшие идемпотентные ключи старше TTL.
+    Это простой синоним cron-задачи, чтобы не плодить записи.
+    """
+
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=IDEMPOTENCY_TTL_HOURS)  # noqa: UP017
+    stmt = delete(IdempotencyKey).where(IdempotencyKey.created_at < cutoff)
+    db.execute(stmt)
+    db.commit()
+
+
 def _validate_or_get_cached(
     db: Session, *, key: str | None, payload: dict, operation: str
 ) -> IdempotencyKey | None:
@@ -138,7 +154,7 @@ def _validate_or_get_cached(
 
 
 def create_incident(
-    db: Session, *, description: str, source: str, idempotency_key: str | None = None
+    db: Session, *, description: str, source: IncidentSource, idempotency_key: str | None = None
 ) -> tuple[Incident, int]:
     """
     Создает новый инцидент, если это не повтор идемпотентного вызова.
@@ -160,7 +176,7 @@ def create_incident(
         Инцидент и HTTP-статус (201 при создании или 201/200 при повторе).
     """
 
-    payload = {"description": description, "source": source}
+    payload = {"description": description, "source": source.value}
     cached = _validate_or_get_cached(
         db, key=idempotency_key, payload=payload, operation="create_incident"
     )
@@ -171,7 +187,7 @@ def create_incident(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Cached idempotent result is missing. Please retry with a new key.",
             )
-        return incident, cached.status_code
+        return incident, status.HTTP_200_OK
 
     incident = Incident(description=description, source=source, status=IncidentStatus.NEW)
     db.add(incident)
@@ -179,6 +195,7 @@ def create_incident(
     db.refresh(incident)
 
     if idempotency_key:
+        _cleanup_expired_keys(db)
         payload_hash = _hash_payload(payload)
         _store_idempotency_key(
             db,
@@ -192,7 +209,7 @@ def create_incident(
     return incident, status.HTTP_201_CREATED
 
 
-def list_incidents(db: Session, *, status_filter: str | None = None) -> list[Incident]:
+def list_incidents(db: Session, *, status_filter: IncidentStatus | None = None) -> list[Incident]:
     """
     Возвращает инциденты с опциональным фильтром по статусу.
 
@@ -220,9 +237,9 @@ def update_incident_status(
     db: Session,
     *,
     incident_id: int,
-    new_status: str,
+    new_status: IncidentStatus,
     idempotency_key: str | None = None,
-) -> Incident:
+) -> tuple[Incident, int]:
     """
     Обновляет статус инцидента, поддерживая идемпотентность при наличии ключа.
 
@@ -248,7 +265,7 @@ def update_incident_status(
         Если инцидент не найден или тело повтора отличается.
     """
 
-    payload = {"incident_id": incident_id, "status": new_status}
+    payload = {"incident_id": incident_id, "status": new_status.value}
     cached = _validate_or_get_cached(
         db, key=idempotency_key, payload=payload, operation="update_status"
     )
@@ -259,19 +276,18 @@ def update_incident_status(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="Cached idempotent update cannot be replayed because the incident is missing.",
             )
-        incident.status = IncidentStatus(new_status)
-        db.refresh(incident)
-        return incident
+        return incident, status.HTTP_200_OK
 
     incident = db.get(Incident, incident_id)
     if not incident:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Incident not found.")
 
-    incident.status = IncidentStatus(new_status)
+    incident.status = new_status
     db.commit()
     db.refresh(incident)
 
     if idempotency_key:
+        _cleanup_expired_keys(db)
         payload_hash = _hash_payload(payload)
         _store_idempotency_key(
             db,
@@ -282,4 +298,4 @@ def update_incident_status(
             status_code=status.HTTP_200_OK,
         )
 
-    return incident
+    return incident, status.HTTP_200_OK

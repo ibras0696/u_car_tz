@@ -112,7 +112,7 @@ def test_idempotent_create(tmp_path) -> None:
     )
     assert first.json()["id"] == second.json()["id"]
     assert first.status_code == 201
-    assert second.status_code == 201
+    assert second.status_code == 200
 
 
 def test_idempotency_conflict(tmp_path) -> None:
@@ -154,3 +154,23 @@ def test_idempotent_update(tmp_path) -> None:
     assert first.json()["id"] == second.json()["id"]
     assert first.status_code == 200
     assert second.status_code == 200
+
+
+def test_invalid_status_filter_returns_422(tmp_path) -> None:
+    client = _setup_test_client(tmp_path)
+    response = client.get("/incidents", params={"status": "invalid"})
+    assert response.status_code == 422
+
+
+def test_update_validation_error(tmp_path) -> None:
+    client = _setup_test_client(tmp_path)
+    created = client.post(
+        "/incidents",
+        json={"description": "Needs validation", "source": "monitoring"},
+    ).json()
+
+    response = client.patch(
+        f"/incidents/{created['id']}/status",
+        json={"status": "bad-status"},
+    )
+    assert response.status_code == 422
